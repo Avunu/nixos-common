@@ -29,6 +29,60 @@ only, so a host's own plain value wins.
 `nix`, `devTools` and `upgrade` are also in `darwinModules`, for Macs where the Determinate
 installer owns Nix.
 
+## Encrypted disks and Secure Boot
+
+`nixosModules.bootSecurity` gives a machine a disk that opens by itself on that machine, for its own
+signed boot chain, and for nothing else. It is not in `default`, because it needs
+[disko](https://github.com/nix-community/disko)'s module, which the host imports.
+
+```nix
+imports = [ inputs.disko.nixosModules.disko inputs.nixos-common.nixosModules.bootSecurity ];
+
+nixosCommon.bootSecurity = {
+  enable = true;
+  identity.hash = "…";             # sha256 of the volume identity secret
+  emergency.passwordHash = "$6$…"; # the initrd's emergency shell
+  install = {                      # where the installer finds them; neither stays in the clear
+    recoveryKeyFile = "/run/secrets-for-install/recovery-key";
+    identitySecretFile = "/run/secrets-for-install/volume-identity";
+  };
+};
+
+# In the disko layout, around the root filesystem, which also needs
+# `postMountHook = config.nixosCommon.bootSecurity.install.rootHook`:
+content = inputs.nixos-common.lib.disk.luks {
+  inherit (config.nixosCommon.bootSecurity.install) leg;
+  name = "crypt-root";
+  content = { type = "btrfs"; … };
+};
+```
+
+The layouts in `tests/boot/layouts` are complete examples: one disk with btrfs or f2fs, and a
+mirrored ZFS pool (`zfs.pool`).
+
+After the install, on the machine:
+
+1. Put the firmware in Setup Mode and boot. The disk already opens by itself, but for *anything*
+   booted on this machine.
+2. `boot-seal enroll`, then reboot. Secure Boot now runs only what this machine signed. **Another
+   operating system on it will no longer start.**
+3. `boot-seal bind`. The disk now opens only for this boot chain. `boot-seal check` says whether
+   the next boot will be unattended.
+
+A firmware update can change what the TPM measures. That boot asks for the recovery key; then
+`boot-seal bind --replace`, with the key on standard input.
+
+What it does and does not protect:
+
+| Someone has | They get |
+|---|---|
+| The disk alone, or a copy of it | Nothing readable |
+| The whole machine, switched off | A machine that boots to its login screen. The disk opens before anyone logs in, so the login is what protects it |
+| The disk, and puts back a changed one | A machine that refuses to boot a root that is not its own. Changing encrypted blocks at random is not detected |
+| Root on the running machine | Everything |
+
+Hibernation is not supported yet: `noresume` is always set.
+
 ## Host secrets
 
 `lib.hostSecrets.declare` replaces a hand-kept agenix `secrets.nix`:
@@ -62,6 +116,9 @@ $ nix develop
 $ nix fmt
 $ nix build .#checks.x86_64-linux.upgrade -L     # one check
 ```
+
+The boot tests are each run again with one protection removed, to prove that the test notices:
+`nix build .#legacyPackages.x86_64-linux.mutants.NAME -L`, or the `mutants` workflow for all of them.
 
 Test a change in a consumer before releasing it with
 `--override-input nixos-common path:/path/to/nixos-common`.

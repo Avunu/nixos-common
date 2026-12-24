@@ -9,6 +9,12 @@
       url = "github:hercules-ci/flake-parts";
       inputs.nixpkgs-lib.follows = "nixpkgs";
     };
+    # Secure Boot for bootSecurity. The guarded ESP hook (modules/boot-security) replaces its own,
+    # so compare the two at every bump.
+    lanzaboote = {
+      url = "github:nix-community/lanzaboote/4b98333073bdaf9b1b5dd7d87c2dab96883b234e";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     # The secrets commands behind lib.hostSecrets, and the Nix lint.
     nix-devops = {
       url = "github:Avunu/nix-devops/release";
@@ -48,6 +54,7 @@
 
       imports = [ flake-parts.flakeModules.partitions ];
       partitionedAttrs = {
+        legacyPackages = "dev";
         checks = "dev";
         devShells = "dev";
         formatter = "dev";
@@ -58,11 +65,22 @@
       };
 
       flake = {
-        nixosModules = withDefault nixosModules;
+        # bootSecurity is not in `default`: it needs disko's module, which a consumer imports itself.
+        nixosModules = withDefault nixosModules // {
+          bootSecurity.imports = [
+            inputs.lanzaboote.nixosModules.lanzaboote
+            ./modules/boot-security
+          ];
+          # For a flake that has a Lanzaboote input of its own.
+          bootSecurityCore = ./modules/boot-security;
+        };
         darwinModules = withDefault darwinModules;
-        lib.hostSecrets = import ./lib/host-secrets.nix {
-          inherit lib;
-          inherit (inputs) nix-devops;
+        lib = {
+          disk = import ./lib/disk.nix { inherit lib; };
+          hostSecrets = import ./lib/host-secrets.nix {
+            inherit lib;
+            inherit (inputs) nix-devops;
+          };
         };
       };
     };

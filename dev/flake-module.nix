@@ -10,6 +10,13 @@
     }:
     let
       detach = import ../tests/lib/detached-check.nix;
+      suites = import ../tests/boot/suites.nix {
+        inherit lib pkgs;
+        modules = [
+          inputs.disko.nixosModules.disko
+          self.nixosModules.bootSecurity
+        ];
+      };
       call = file: args: detach (_: import file (args // { inherit inputs pkgs self; }));
       # One of the tests in a file that has several.
       call' = file: name: detach (_: (import file { inherit inputs pkgs self; }).${name});
@@ -38,6 +45,14 @@
       };
 
       checks = lib.optionalAttrs (system == "x86_64-linux") {
+        boot-eval-stable = call ../tests/boot/eval.nix { nixpkgs = inputs.nixpkgs-stable; };
+        boot-eval-unstable = call ../tests/boot/eval.nix { inherit (inputs) nixpkgs; };
+        boot-attack = detach (_: suites.attack { });
+        boot-btrfs = detach (_: suites.btrfs { });
+        boot-degraded = detach (_: suites.degraded { });
+        boot-f2fs = detach (_: suites.f2fs { });
+        boot-fallback = detach (_: suites.fallback { });
+        boot-install = detach (_: suites.install { });
         console-monitor = call' ../tests/console.nix "monitor";
         console-once = call' ../tests/console.nix "once";
         darwin = call ../tests/darwin.nix { };
@@ -66,6 +81,11 @@
           kernelPackages = pkgs.linuxPackages_latest;
         };
         zswap-refusal = call ../tests/zswap-refusal.nix { };
+      };
+
+      # The boot tests with one control taken out each (tests/boot/control.py).
+      legacyPackages = lib.optionalAttrs (system == "x86_64-linux") {
+        mutants = import ../tests/boot/mutants.nix { inherit detach suites; };
       };
     };
 }
