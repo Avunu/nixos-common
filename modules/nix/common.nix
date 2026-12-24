@@ -4,14 +4,40 @@ let
   inherit (lib) mkOption types;
 
   caches = {
-    nixCommunity = {
-      url = "https://nix-community.cachix.org?priority=41";
-      key = "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs=";
-    };
-    numtide = {
-      url = "https://numtide.cachix.org?priority=42";
-      key = "numtide.cachix.org-1:2ps1kLBUWjxIneOy1Ik6cQjb41X0iXVXeHigGmycPPE=";
-    };
+    nixCommunity = [
+      {
+        url = "https://nix-community.cachix.org?priority=41";
+        key = "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs=";
+      }
+    ];
+    numtide = [
+      {
+        url = "https://numtide.cachix.org?priority=42";
+        key = "numtide.cachix.org-1:2ps1kLBUWjxIneOy1Ik6cQjb41X0iXVXeHigGmycPPE=";
+      }
+    ];
+    # A flake's own nixConfig is ignored for a user the daemon does not trust, so a machine
+    # that opens these repositories' dev shells has to name their caches itself. All public.
+    avunu =
+      lib.mapAttrsToList
+        (name: key: {
+          url = "https://cache.avunu.io/${name}?priority=43";
+          key = "${name}-1:${key}";
+        })
+        {
+          frappe-nix = "WikM9ST0YCWnD13Ex8hnYe0Y8xJbhVmiZ/qfqezZad4=";
+          nix-devops = "yB/UIHsKLQXLTkDUo+pIbsDj1R9gpKsjqVpR7ZHu1gE=";
+          odoo-nix = "WTRUJiAGsQUDQiq7fO01e69NXowa6Wk2kdkUeTD1Zjw=";
+          rakazo-nix = "h7jUJ9CKPLIIM2Nxu/1dWVzXRx7s9fahAbPB1OnJd6c=";
+          wordpress-nix = "EToVf3ThLFVzlmNra8y1RvxkDG3yiTdnEZYtIiyUe+E=";
+        }
+      ++ [
+        # devenv's own tools, which those dev shells are made with.
+        {
+          url = "https://devenv.cachix.org?priority=44";
+          key = "devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw=";
+        }
+      ];
   };
 in
 {
@@ -27,6 +53,14 @@ in
         type = types.bool;
         default = false;
         description = "Use numtide's binary cache.";
+      };
+      avunu = mkOption {
+        type = types.bool;
+        default = false;
+        description = ''
+          Use the binary caches of Avunu's projects (cache.avunu.io) and devenv's. For
+          machines that open their dev shells.
+        '';
       };
     };
     keepBuildInputs = mkOption {
@@ -51,7 +85,7 @@ in
   settings =
     cfg:
     let
-      enabled = lib.attrValues (lib.filterAttrs (name: _: cfg.caches.${name}) caches);
+      enabled = lib.concatLists (lib.attrValues (lib.filterAttrs (name: _: cfg.caches.${name}) caches));
     in
     {
       experimental-features = [

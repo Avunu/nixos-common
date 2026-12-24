@@ -113,6 +113,25 @@ expect "nixos-common-eval-${lib.trivial.release}" {
   "nix: nobody but root is trusted by default" =
     lib.unique (machine { nixosCommon.nix.enable = true; }).config.nix.settings.trusted-users
     == [ "root" ];
+  "nix: Avunu's caches come with their keys, when asked for" =
+    let
+      settings =
+        avunu:
+        (machine {
+          nixosCommon.nix = {
+            enable = true;
+            caches = { inherit avunu; };
+          };
+        }).config.nix.settings;
+      ours = lib.filter (lib.hasInfix "cache.avunu.io/");
+      named = url: lib.head (lib.splitString "?" (lib.last (lib.splitString "/" url)));
+      on' = settings true;
+    in
+    ours (settings false).extra-substituters == [ ]
+    && lib.elem "odoo-nix" (map named (ours on'.extra-substituters))
+    && lib.all (url: lib.any (lib.hasPrefix "${named url}-1:") on'.extra-trusted-public-keys) (
+      ours on'.extra-substituters
+    );
   "nix: the optimiser also runs on battery" =
     c.systemd.services.nix-optimise.unitConfig.ConditionACPower == "";
   "nix: a GC period Nix would refuse is refused here" = refused "whole days" (machine {
@@ -128,6 +147,21 @@ expect "nixos-common-eval-${lib.trivial.release}" {
     nixosCommon.zswap.enable = true;
     zramSwap.enable = true;
   });
+
+  "nix-ld: ours and nixpkgs' libraries, and none when it is off" =
+    let
+      names = m: map lib.getName m.config.programs.nix-ld.libraries;
+      off = machine {
+        nixosCommon.devTools = {
+          enable = true;
+          nixLd = false;
+        };
+      };
+    in
+    lib.elem "nss" (names on)
+    && lib.elem "zlib" (names on)
+    && !off.config.programs.nix-ld.enable
+    && !lib.elem "nss" (names off);
 
   "upgrade: refused beside system.autoUpgrade" = refused "race" (machine {
     nixosCommon.upgrade.enable = true;
