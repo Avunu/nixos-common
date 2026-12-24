@@ -47,6 +47,7 @@ let
 
   everything = {
     nixosCommon = {
+      console.monitor = true;
       devTools = {
         enable = true;
         ccache = true;
@@ -89,6 +90,18 @@ expect "nixos-common-eval-${lib.trivial.release}" {
   "slim: an unused one is dropped" = !c.boot.supportedFilesystems.zfs;
   "slim: two locales" = lib.length c.i18n.supportedLocales <= 3;
   "slim: no manual" = !c.documentation.nixos.enable;
+
+  "console: no login prompt on it, with kmscon or without" =
+    let
+      kmscon =
+        (machine {
+          nixosCommon.console.monitor = true;
+          services.kmscon.enable = true;
+        }).config.systemd.services;
+    in
+    !c.systemd.services."autovt@tty1".enable
+    && !kmscon."autovt@tty1".enable
+    && !kmscon."kmsconvt@tty1".enable;
 
   "mdns: does not announce by default" =
     if c.services.avahi ? settings then
