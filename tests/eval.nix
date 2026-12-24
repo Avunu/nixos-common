@@ -1,0 +1,142 @@
+# Every module, evaluated on one nixpkgs: off changes nothing, on does what it says, and
+# a host's own plain value always wins.
+{
+  nixpkgs,
+  pkgs,
+  self,
+  ...
+}:
+let
+  inherit (nixpkgs) lib;
+  expect = import ./lib/expect.nix { inherit lib pkgs; };
+
+  machine =
+    extra:
+    lib.nixosSystem {
+      modules = [
+        self.nixosModules.default
+        {
+          nixpkgs.hostPlatform = "x86_64-linux";
+          boot.loader.grub.enable = false;
+          fileSystems."/" = {
+            device = "/dev/vda";
+            fsType = "ext4";
+          };
+          swapDevices = [ { device = "/dev/vdb"; } ];
+          system.stateVersion = lib.trivial.release;
+        }
+        extra
+      ];
+    };
+  bare = lib.nixosSystem {
+    modules = [
+      {
+        nixpkgs.hostPlatform = "x86_64-linux";
+        boot.loader.grub.enable = false;
+        fileSystems."/" = {
+          device = "/dev/vda";
+          fsType = "ext4";
+        };
+        swapDevices = [ { device = "/dev/vdb"; } ];
+        system.stateVersion = lib.trivial.release;
+      }
+    ];
+  };
+  toplevel = m: m.config.system.build.toplevel.drvPath;
+  refused = text: m: lib.any (a: !a.assertion && lib.hasInfix text a.message) m.config.assertions;
+
+  everything = {
+    nixosCommon = {
+      devTools = {
+        enable = true;
+        ccache = true;
+        containers = true;
+        secretsTools = true;
+      };
+      mdns.enable = true;
+      nix = {
+        enable = true;
+        memoryHigh = "40%";
+        pinNixpkgs = "github";
+        trustedUsers = [ "@wheel" ];
+      };
+      slim.enable = true;
+      upgrade.enable = true;
+      zswap.enable = true;
+    };
+  };
+  on = machine everything;
+  c = on.config;
+
+  overridden = machine {
+    imports = [ everything ];
+    documentation.man.enable = true;
+    services = {
+      avahi.enable = false;
+      logrotate.enable = true;
+    };
+    nix.gc.automatic = false;
+    boot.kernel.sysctl."vm.swappiness" = 10;
+    systemd.services.nix-daemon.serviceConfig.MemoryHigh = "90%";
+  };
+  o = overridden.config;
+in
+expect "nixos-common-eval-${lib.trivial.release}" {
+  "off, the modules change nothing" = toplevel (machine { }) == toplevel bare;
+  "everything on evaluates" = lib.hasSuffix ".drv" (toplevel on);
+
+  "slim: a mounted filesystem keeps its driver" = c.boot.supportedFilesystems.ext4;
+  "slim: an unused one is dropped" = !c.boot.supportedFilesystems.zfs;
+  "slim: two locales" = lib.length c.i18n.supportedLocales <= 3;
+  "slim: no manual" = !c.documentation.nixos.enable;
+
+  "mdns: does not announce by default" =
+    if c.services.avahi ? settings then
+      c.services.avahi.settings.publish.disable-publishing
+    else
+      !c.services.avahi.publish.enable;
+
+  "nix: only named users are trusted" =
+    lib.sort lib.lessThan (lib.unique c.nix.settings.trusted-users) == [
+      "@wheel"
+      "root"
+    ];
+  "nix: nobody but root is trusted by default" =
+    lib.unique (machine { nixosCommon.nix.enable = true; }).config.nix.settings.trusted-users
+    == [ "root" ];
+  "nix: the optimiser also runs on battery" =
+    c.systemd.services.nix-optimise.unitConfig.ConditionACPower == "";
+  "nix: a GC period Nix would refuse is refused here" = refused "whole days" (machine {
+    nixosCommon.nix.enable = true;
+    nix.gc.options = "--delete-older-than 1w";
+  });
+
+  "zswap: refused without swap" = refused "no swap device" (machine {
+    nixosCommon.zswap.enable = true;
+    swapDevices = lib.mkForce [ ];
+  });
+  "zswap: refused beside zram" = refused "zramSwap" (machine {
+    nixosCommon.zswap.enable = true;
+    zramSwap.enable = true;
+  });
+
+  "upgrade: refused beside system.autoUpgrade" = refused "race" (machine {
+    nixosCommon.upgrade.enable = true;
+    system.autoUpgrade.enable = true;
+  });
+  "upgrade: metered needs NetworkManager" = refused "NetworkManager" (machine {
+    nixosCommon.upgrade = {
+      enable = true;
+      conditions.skipOnMetered = true;
+    };
+  });
+
+  "a host's own values win" =
+    o.documentation.man.enable
+    && !o.services.avahi.enable
+    && o.services.logrotate.enable
+    && !o.nix.gc.automatic
+    && o.boot.kernel.sysctl."vm.swappiness" == 10
+    && o.systemd.services.nix-daemon.serviceConfig.MemoryHigh == "90%"
+    && lib.hasSuffix ".drv" (toplevel overridden);
+}
