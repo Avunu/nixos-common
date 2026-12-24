@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/Avunu/nixos-common/compare/v1.0.0...v1.1.0) (2026-12-24)
+
+
+### Features
+
+* Avunu's binary caches, and nix-ld libraries for downloaded toolchains ([#7](https://github.com/Avunu/nixos-common/issues/7)) ([ad796b4](https://github.com/Avunu/nixos-common/commit/ad796b43c95e61448bbc1eae542573b4e3375c4c))
+
 ## 1.0.0 (2026-12-24)
 
 
