@@ -18,6 +18,7 @@ only, so a host's own plain value wins.
 
 | Module | What it does |
 |---|---|
+| `console` | A program on tty1 instead of a login prompt: btop (`monitor = true`), or one of your own, such as an installer. |
 | `slim` | Drops NixOS defaults nothing here uses: the manual, logrotate, mdadm, unused filesystems and locales. One switch per item. |
 | `mdns` | `<host>.local` names. Listens by default; `publish` also announces. |
 | `nix` | Flakes, caches, weekly collection and deduplication, and a memory ceiling for builds. |

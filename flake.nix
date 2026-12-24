@@ -23,6 +23,7 @@
       inherit (nixpkgs) lib;
 
       nixosModules = {
+        console = ./modules/console.nix;
         devTools = ./modules/dev-tools/nixos.nix;
         mdns = ./modules/mdns.nix;
         nix = ./modules/nix/nixos.nix;

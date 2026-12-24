@@ -11,6 +11,8 @@
     let
       detach = import ../tests/lib/detached-check.nix;
       call = file: args: detach (_: import file (args // { inherit inputs pkgs self; }));
+      # One of the tests in a file that has several.
+      call' = file: name: detach (_: (import file { inherit inputs pkgs self; }).${name});
     in
     {
       formatter = pkgs.writeShellApplication {
@@ -36,6 +38,8 @@
       };
 
       checks = lib.optionalAttrs (system == "x86_64-linux") {
+        console-monitor = call' ../tests/console.nix "monitor";
+        console-once = call' ../tests/console.nix "once";
         darwin = call ../tests/darwin.nix { };
         eval-stable = call ../tests/eval.nix { nixpkgs = inputs.nixpkgs-stable; };
         eval-unstable = call ../tests/eval.nix { inherit (inputs) nixpkgs; };
