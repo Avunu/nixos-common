@@ -1,0 +1,67 @@
+# The checks, the formatter and the dev shell. Only this partition sees dev/flake.nix's inputs.
+{ inputs, self, ... }:
+{
+  perSystem =
+    {
+      lib,
+      pkgs,
+      system,
+      ...
+    }:
+    let
+      detach = import ../tests/lib/detached-check.nix;
+      call = file: args: detach (_: import file (args // { inherit inputs pkgs self; }));
+    in
+    {
+      formatter = pkgs.writeShellApplication {
+        name = "nixfmt-tree";
+        runtimeInputs = [
+          pkgs.gitMinimal
+          pkgs.nixfmt-rs
+        ];
+        text = ''
+          if [ "$#" -gt 0 ]; then exec nixfmt "$@"; fi
+          git ls-files -z '*.nix' | xargs -0 --no-run-if-empty nixfmt
+        '';
+      };
+
+      devShells.default = pkgs.mkShellNoCC {
+        packages = [
+          pkgs.actionlint
+          pkgs.deadnix
+          pkgs.nixfmt-rs
+          pkgs.prek
+          pkgs.statix
+        ];
+      };
+
+      checks = lib.optionalAttrs (system == "x86_64-linux") {
+        darwin = call ../tests/darwin.nix { };
+        eval-stable = call ../tests/eval.nix { nixpkgs = inputs.nixpkgs-stable; };
+        eval-unstable = call ../tests/eval.nix { inherit (inputs) nixpkgs; };
+        host-secrets = call ../tests/host-secrets.nix { };
+        mdns = call ../tests/mdns.nix { };
+        nix-lint = detach (
+          _:
+          inputs.nix-devops.lib.checks.nixLint {
+            inherit pkgs;
+            src = self;
+            product = "nixos-common";
+          }
+        );
+        upgrade = call ../tests/upgrade.nix { };
+        zswap-6-18 = call ../tests/zswap.nix {
+          compressors = [ "zstd" ];
+          kernelPackages = pkgs.linuxPackages_6_18;
+        };
+        zswap-latest = call ../tests/zswap.nix {
+          compressors = [
+            "lz4"
+            "zstd"
+          ];
+          kernelPackages = pkgs.linuxPackages_latest;
+        };
+        zswap-refusal = call ../tests/zswap-refusal.nix { };
+      };
+    };
+}
