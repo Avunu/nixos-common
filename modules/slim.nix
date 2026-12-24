@@ -6,7 +6,6 @@
 {
   config,
   lib,
-  options,
   ...
 }:
 let
@@ -97,12 +96,7 @@ in
         );
       })
       (mkIf (cfg.journalMaxUse != null) {
-        # `settings` replaced `extraConfig`; the stable release may have only the latter.
-        services.journald =
-          if options.services.journald ? settings then
-            { settings.Journal.SystemMaxUse = mkDefault cfg.journalMaxUse; }
-          else
-            { extraConfig = "SystemMaxUse=${cfg.journalMaxUse}"; };
+        services.journald.settings.Journal.SystemMaxUse = mkDefault cfg.journalMaxUse;
       })
     ]
   );

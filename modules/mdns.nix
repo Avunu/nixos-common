@@ -2,7 +2,6 @@
 {
   config,
   lib,
-  options,
   ...
 }:
 let
@@ -43,29 +42,14 @@ in
       nssmdns4 = mkDefault true;
       nssmdns6 = mkDefault true;
       openFirewall = mkDefault cfg.openFirewall;
-    }
-    # 26.05 still has an option per setting.
-    // (
-      if options.services.avahi ? settings then
-        {
-          settings = {
-            publish = {
-              disable-publishing = mkDefault (!cfg.publish);
-              publish-addresses = mkDefault cfg.publish;
-              publish-workstation = mkDefault cfg.publish;
-            };
-            server = lib.mkIf (cfg.interfaces != null) { allow-interfaces = mkDefault cfg.interfaces; };
-          };
-        }
-      else
-        {
-          allowInterfaces = mkDefault cfg.interfaces;
-          publish = {
-            enable = mkDefault cfg.publish;
-            addresses = mkDefault cfg.publish;
-            workstation = mkDefault cfg.publish;
-          };
-        }
-    );
+      settings = {
+        publish = {
+          disable-publishing = mkDefault (!cfg.publish);
+          publish-addresses = mkDefault cfg.publish;
+          publish-workstation = mkDefault cfg.publish;
+        };
+        server = lib.mkIf (cfg.interfaces != null) { allow-interfaces = mkDefault cfg.interfaces; };
+      };
+    };
   };
 }

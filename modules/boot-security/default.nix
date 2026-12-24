@@ -44,9 +44,6 @@ let
   tpmOption = "tpm2-device=auto";
   luksDevices = config.boot.initrd.luks.devices;
 
-  # nixpkgs removed the scripted initrd and this option with it; releases up to 26.05 have both.
-  # A removed option is still declared, but hidden, and must be neither set nor read.
-  systemdInitrdOptional = options.boot.initrd.systemd.enable.visible or true;
   devicePaths = lib.mapAttrsToList (_: v: v.device) luksDevices;
 
   install = import ./install.nix { inherit config lib pkgs; };
@@ -458,10 +455,8 @@ in
           message = "every LUKS device needs ${tpmOption} in its crypttab options, or it can ask for the passphrase before the TPM is there to answer.";
         }
         {
-          assertion =
-            (!systemdInitrdOptional || config.boot.initrd.systemd.enable)
-            && config.boot.initrd.systemd.tpm2.enable;
-          message = "boot.initrd.systemd.enable and its tpm2.enable must stay on: the initrd opens each device from its TPM slot.";
+          assertion = config.boot.initrd.systemd.tpm2.enable;
+          message = "boot.initrd.systemd.tpm2.enable must stay on: the initrd opens each device from its TPM slot.";
         }
         {
           assertion = config.boot.lanzaboote.enable;
@@ -569,7 +564,6 @@ in
       ];
 
       systemd = {
-        enable = lib.mkIf systemdInitrdOptional true;
         # Hashed, and never `true`.
         emergencyAccess = lib.mkIf haveEmergencyHash cfg.emergency.passwordHash;
         tpm2.enable = true;
