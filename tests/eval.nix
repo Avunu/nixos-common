@@ -103,11 +103,7 @@ expect "nixos-common-eval-${lib.trivial.release}" {
     && !kmscon."autovt@tty1".enable
     && !kmscon."kmsconvt@tty1".enable;
 
-  "mdns: does not announce by default" =
-    if c.services.avahi ? settings then
-      c.services.avahi.settings.publish.disable-publishing
-    else
-      !c.services.avahi.publish.enable;
+  "mdns: does not announce by default" = c.services.avahi.settings.publish.disable-publishing;
 
   "nix: only named users are trusted" =
     lib.sort lib.lessThan (lib.unique c.nix.settings.trusted-users) == [
