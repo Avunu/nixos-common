@@ -20,6 +20,11 @@ in
       example = lib.literalExpression "ps: [ ps.pip ]";
       description = "Python packages besides black, flake8, isort, pandas and requests.";
     };
+    python.pandas = mkOption {
+      type = types.bool;
+      default = true;
+      description = "Have pandas in it, which brings NumPy and BLAS: 300 MB.";
+    };
     ccache = mkOption {
       type = types.bool;
       default = false;
@@ -46,9 +51,9 @@ in
           ps.black
           ps.flake8
           ps.isort
-          ps.pandas
           ps.requests
         ]
+        ++ lib.optional cfg.python.pandas ps.pandas
         ++ cfg.python.packages ps
       ))
       # On the Nix the machine runs, from PATH: another version may not know its settings.

@@ -21,9 +21,9 @@ only, so a host's own plain value wins.
 | `console` | A program on tty1 instead of a login prompt: btop (`monitor = true`), or one of your own, such as an installer. |
 | `slim` | Drops NixOS defaults nothing here uses: the manual, logrotate, mdadm, unused filesystems and locales. One switch per item. |
 | `mdns` | `<host>.local` names. Listens by default; `publish` also announces. |
-| `nix` | Flakes, caches, weekly collection and deduplication, and a memory ceiling for builds. |
+| `nix` | Flakes, caches (Avunu's own with `caches.avunu`), weekly collection and deduplication, and a memory ceiling for builds. |
 | `zswap` | A compressed pool in front of swap. Refuses a compressor the kernel would silently replace. |
-| `devTools` | One set of developer tools, with direnv. |
+| `devTools` | One set of developer tools, with direnv, and nix-ld with the libraries downloaded toolchains and browsers need. |
 | `upgrade` | `system-upgrade`, by hand and on a timer, from a local flake or a repository. |
 
 `nix`, `devTools` and `upgrade` are also in `darwinModules`, for Macs where the Determinate
