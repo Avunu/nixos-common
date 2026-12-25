@@ -1,6 +1,7 @@
 # Every module, evaluated on one nixpkgs: off changes nothing, on does what it says, and
 # a host's own plain value always wins.
 {
+  inputs,
   nixpkgs,
   pkgs,
   self,
@@ -69,6 +70,13 @@ let
   on = machine everything;
   c = on.config;
 
+  # Not in `default`: it brings agenix.
+  sealed = machine {
+    imports = [ self.nixosModules.sealedIdentity ];
+    nixosCommon.sealedIdentity.enable = true;
+  };
+  unsealed = machine { imports = [ self.nixosModules.sealedIdentity ]; };
+
   overridden = machine {
     imports = [ everything ];
     documentation.man.enable = true;
@@ -83,6 +91,14 @@ let
   o = overridden.config;
 in
 expect "nixos-common-eval-${lib.trivial.release}" {
+  "sealedIdentity: agenix decrypts with the sealed identity alone, and age can make one" =
+    sealed.config.age.identityPaths == [ "/var/lib/age-identity/identity.cred" ]
+    && lib.hasSuffix "-sealed-age/bin/age" sealed.config.age.ageBin
+    && lib.versionAtLeast sealed.pkgs.age.version "1.3";
+  "sealedIdentity: off, it leaves agenix as it was" =
+    toplevel unsealed == toplevel (machine {
+      imports = [ inputs.agenix.nixosModules.default ];
+    });
   "off, the modules change nothing" = toplevel (machine { }) == toplevel bare;
   "everything on evaluates" = lib.hasSuffix ".drv" (toplevel on);
 

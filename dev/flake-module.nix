@@ -68,6 +68,7 @@
             product = "nixos-common";
           }
         );
+        sealed-identity = call ../tests/sealed-identity.nix { };
         upgrade = call ../tests/upgrade.nix { };
         zswap-6-18 = call ../tests/zswap.nix {
           compressors = [ "zstd" ];
@@ -83,9 +84,15 @@
         zswap-refusal = call ../tests/zswap-refusal.nix { };
       };
 
-      # The boot tests with one control taken out each (tests/boot/control.py).
+      # The security tests with one control taken out each (tests/boot/control.py).
       legacyPackages = lib.optionalAttrs (system == "x86_64-linux") {
-        mutants = import ../tests/boot/mutants.nix { inherit detach suites; };
+        mutants = import ../tests/boot/mutants.nix { inherit detach suites; } // {
+          # Sealed to PCR 7, it would stop opening when the machine enrolls its own keys.
+          identity-pcr-bound = call ../tests/sealed-identity.nix {
+            pcrs = "7";
+            mutant = "bound-to-no-pcr";
+          };
+        };
       };
     };
 }

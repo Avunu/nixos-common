@@ -21,6 +21,12 @@
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Decrypts secrets at activation (sealedIdentity). By revision: what opens a machine's secrets
+    # changes in a commit someone reads.
+    agenix = {
+      url = "github:ryantm/agenix/5e5b88a0c8e56f291a108c2fe9934054d9745b2e";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     # The secrets commands behind lib.hostSecrets, and the Nix lint.
     nix-devops = {
       url = "github:Avunu/nix-devops/release";
@@ -71,7 +77,8 @@
       };
 
       flake = {
-        # bootSecurity is not in `default`: it needs disko's module, which a consumer imports itself.
+        # Not in `default`: bootSecurity needs disko's module, which a consumer imports itself, and
+        # sealedIdentity brings agenix, which a consumer may import already.
         nixosModules = withDefault nixosModules // {
           bootSecurity.imports = [
             inputs.lanzaboote.nixosModules.lanzaboote
@@ -79,10 +86,17 @@
           ];
           # For a flake that has a Lanzaboote input of its own.
           bootSecurityCore = ./modules/boot-security;
+          sealedIdentity.imports = [
+            inputs.agenix.nixosModules.default
+            ./modules/sealed-identity.nix
+          ];
+          # For a flake that has an agenix input of its own.
+          sealedIdentityCore = ./modules/sealed-identity.nix;
         };
         darwinModules = withDefault darwinModules;
         lib = {
           disk = import ./lib/disk.nix { inherit lib; };
+          sealedAge = import ./lib/age.nix;
           hostSecrets = import ./lib/host-secrets.nix {
             inherit lib;
             inherit (inputs) nix-devops;

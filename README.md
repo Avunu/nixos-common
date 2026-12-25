@@ -113,6 +113,27 @@ repositories have to be compared by hand.
 An `age1…` identity works, but leaves nothing in the file for the check to recognise.
 `new-host-identity` makes SSH keys for that reason.
 
+## An identity only the machine can use
+
+agenix normally decrypts with a key file, and whoever copies the file has the secrets.
+`sealedIdentity` keeps that key sealed by the machine's TPM, and the key is post-quantum:
+
+```nix
+imports = [ inputs.nixos-common.nixosModules.sealedIdentity ];   # brings agenix
+nixosCommon.sealedIdentity.enable = true;
+```
+
+1. Deploy it. Nothing decrypts yet.
+2. On the machine, as root: `age-identity new /var/lib/age-identity/identity.cred`. It prints an
+   `age1pq1…` recipient and never overwrites an identity.
+3. Encrypt the secrets to that recipient with `age` 1.3 or later, and deploy again.
+
+It ties secrets to the machine, not to its system: anything booted on that machine can use it. So
+keep it on an encrypted disk, with `bootSecurity`. A new mainboard or a cleared TPM needs a new
+identity, so secrets must also be encrypted to a person's key.
+
+`lib.hostSecrets` cannot be used with it yet: its commands use rage, which has no post-quantum keys.
+
 ## Working on it
 
 ```console
@@ -121,7 +142,7 @@ $ nix fmt
 $ nix build .#checks.x86_64-linux.upgrade -L     # one check
 ```
 
-The boot tests are each run again with one protection removed, to prove that the test notices:
+The security tests are run again with one protection removed at a time, to prove that the test notices:
 `nix build .#legacyPackages.x86_64-linux.mutants.NAME -L`, or the `mutants` workflow for all of them.
 
 Test a change in a consumer before releasing it with
