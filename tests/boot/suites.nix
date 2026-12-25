@@ -7,6 +7,7 @@
 }:
 let
   harness = import ./harness.nix { inherit pkgs lib modules; };
+  skDummy = import ../lib/sk-dummy.nix { inherit pkgs; };
   single =
     format: args:
     (import ./harness.nix {
@@ -140,13 +141,22 @@ in
   # failed boot.
   fallback = test {
     name = "boot-fallback";
+    # An operator's FIDO2 key: OpenSSH's software security key stands in for the YubiKey.
     script = ''
       STAGE2_ADDRESS = "192.0.2.20"
+      SK_SSH = "${skDummy}/bin/ssh"
+      SK_PROVIDER = "${skDummy}/lib/sk-dummy.so"
+      SK_KEY = "${../fixtures/sk-key/operator}"
+      SK_OTHER_KEY = "${../fixtures/sk-key/other}"
     ''
     + builtins.readFile ./fallback.py;
     targetModule =
       { lib, pkgs, ... }:
       {
+        # Beside the harness's plain ed25519 key: the initrd's sshd is given both.
+        nixosCommon.bootSecurity.initrdSsh.authorizedKeys = [
+          (lib.removeSuffix "\n" (builtins.readFile ../fixtures/sk-key/operator.pub))
+        ];
         # Reached by editing the unsigned loader.conf, as an attacker can. Without the gate,
         # zfs-import-rpool fails at about a minute, which is the fast way to emergency mode.
         specialisation.nogate.configuration.boot.initrd.systemd.services.rpool-unlock-gate.enable =

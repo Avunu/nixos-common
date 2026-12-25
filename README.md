@@ -69,6 +69,10 @@ After the install, on the machine:
 3. `boot-seal bind`. The disk now opens only for this boot chain. `boot-seal check` says whether
    the next boot will be unattended.
 
+The boot tests here ran on this repository's own `nixpkgs`, `lanzaboote` and `disko`. A project
+that takes those three from here (`nixpkgs.follows = "nixos-common/nixpkgs"`, and so on) runs what
+was tested, and needs no boot tests of its own beyond its own additions. With other revisions, it does.
+
 A firmware update can change what the TPM measures. That boot asks for the recovery key; then
 `boot-seal bind --replace`, with the key on standard input.
 

@@ -2,7 +2,8 @@
   description = "Shared, tested NixOS modules for Avunu's machines";
 
   # Every consumer locks these, so nothing only the tests need belongs here:
-  # that is dev/flake.nix's job (flake-parts partitions).
+  # that is dev/flake.nix's job (flake-parts partitions). nixpkgs, lanzaboote and disko are what
+  # the boot tests ran on: a consumer that follows all three need not run them again (README.md).
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-parts = {
@@ -13,6 +14,11 @@
     # so compare the two at every bump.
     lanzaboote = {
       url = "github:nix-community/lanzaboote/4b98333073bdaf9b1b5dd7d87c2dab96883b234e";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    # The disk layouts bootSecurity is installed with. Its module is the consumer's to import.
+    disko = {
+      url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     # The secrets commands behind lib.hostSecrets, and the Nix lint.
