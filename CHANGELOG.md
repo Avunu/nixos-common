@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/Avunu/nixos-common/compare/v1.2.0...v1.3.0) (2026-12-25)
+
+
+### Features
+
+* an agenix identity sealed by the machine's TPM ([#11](https://github.com/Avunu/nixos-common/issues/11)) ([51b37ac](https://github.com/Avunu/nixos-common/commit/51b37aca4445097d045d5bea60f62e5d4b17a552))
+
 ## [1.2.0](https://github.com/Avunu/nixos-common/compare/v1.1.0...v1.2.0) (2026-12-25)
 
 
