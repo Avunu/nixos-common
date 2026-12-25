@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/Avunu/nixos-common/compare/v1.1.0...v1.2.0) (2026-12-25)
+
+
+### Features
+
+* disko is an input, so a consumer can follow what the boot tests ran on ([#9](https://github.com/Avunu/nixos-common/issues/9)) ([d8d0c39](https://github.com/Avunu/nixos-common/commit/d8d0c391c273ddf1cd8e65f3bc647f8da7e2664d))
+
 ## [1.1.0](https://github.com/Avunu/nixos-common/compare/v1.0.0...v1.1.0) (2026-12-24)
 
 
