@@ -29,6 +29,24 @@ only, so a host's own plain value wins.
 `nix`, `devTools` and `upgrade` are also in `darwinModules`, for Macs where the Determinate
 installer owns Nix.
 
+### Determinate Nix on NixOS
+
+`nixosCommon.nix.determinate.enable` sets up Determinate Nix, which evaluates faster than NixOS' Nix.
+The host imports its module, as a Mac does, so nothing here locks it:
+
+```nix
+imports = [ inputs.determinate.nixosModules.default ];
+nixosCommon.nix.determinate.enable = true;
+```
+
+By itself Determinate evaluates on every core and starts with a large heap, which costs memory.
+These settings hold it to two cores (`evalCores`) and a 32 MB start (`initialHeap`). They limit no
+build. Evaluating a large Odoo dev shell just after a machine lost its store took 27 s and 1.7 GB,
+against 49 s and 1.5 GB with NixOS' Nix; after that, 4 s and 0.9 GB against 10 s and 0.8 GB.
+
+Determinate Nix is not in `cache.nixos.org`. Until a machine runs it, take it from
+`https://install.determinate.systems`, or the first build compiles Nix.
+
 ## Encrypted disks and Secure Boot
 
 `nixosModules.bootSecurity` gives a machine a disk that opens by itself on that machine, for its own

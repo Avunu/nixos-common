@@ -190,6 +190,40 @@ expect "nixos-common-eval-${lib.trivial.release}" {
     };
   });
 
+  "Determinate: refused without its module" = refused "determinate.nixosModules.default" (machine {
+    nixosCommon.nix = {
+      enable = true;
+      determinate.enable = true;
+    };
+  });
+  "Determinate: its Nix, our limits, NixOS' own nixpkgs, and its collector off" =
+    let
+      m = machine {
+        imports = [ inputs.determinate.nixosModules.default ];
+        nixosCommon.nix = {
+          enable = true;
+          determinate.enable = true;
+        };
+      };
+      c = m.config;
+    in
+    lib.hasPrefix "determinate-nix" c.nix.package.name
+    && c.nix.settings.eval-cores == 2
+    && c.environment.sessionVariables.GC_INITIAL_HEAP_SIZE == "32M"
+    && c.nix.registry.nixpkgs.to.type == "path"
+    && lib.elem "multi-user.target" c.systemd.services.nix-daemon.wantedBy
+    && lib.hasInfix "disabled" c.environment.etc."determinate/config.json".text
+    && lib.hasSuffix ".drv" (toplevel m);
+  "Determinate: off, its module is left alone" =
+    let
+      c =
+        (machine {
+          imports = [ inputs.determinate.nixosModules.default ];
+          nixosCommon.nix.enable = true;
+        }).config;
+    in
+    !(c.nix.settings ? eval-cores) && !(c.environment.sessionVariables ? GC_INITIAL_HEAP_SIZE);
+
   "a host's own values win" =
     o.documentation.man.enable
     && !o.services.avahi.enable
