@@ -90,3 +90,43 @@ jobs:
             echo "ci-gate: a job did not succeed (failed, cancelled or skipped)" >&2
             exit 1
           }
+
+  # Merges Dependabot's nixpkgs bump and the release pull request, and nothing else:
+  # tools/ci/merge.sh decides, and says why it left one. The release pull request's run is the
+  # one release.yml dispatches.
+  merge:
+    needs: ci-gate
+    if: >-
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.user.login == 'dependabot[bot]' &&
+       github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'workflow_dispatch' &&
+       startsWith(github.ref, 'refs/heads/release-please--branches--main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write # start release.yml after the merge
+      contents: write # merge
+      pull-requests: write # merge
+      statuses: write # ci-gate, for the release pull request
+    steps:
+      # A dispatched run's checks are on the commit, but GitHub does not count them for the pull
+      # request, so the required `ci-gate` would stay missing there. A commit status counts.
+      - name: Report ci-gate on the release pull request
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" --silent \
+            -f state=success -f context=ci-gate -f target_url="$URL" -f description="The dispatched run passed"
+      # main's script, not the pull request's: this job can write.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Merge it if nobody needs to read it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: tools/ci/merge.sh "$SHA"

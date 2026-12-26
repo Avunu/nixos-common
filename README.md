@@ -151,3 +151,8 @@ Test a change in a consumer before releasing it with
 What only the checks need is an input of `dev/flake.nix`, not of `flake.nix`, so consumers do not
 lock it. Commits follow [Conventional Commits](https://www.conventionalcommits.org): merging the
 release pull request tags a version and moves the `release` branch.
+
+nixpkgs moves every weekday. Dependabot's bump and the release merge themselves once every check
+has passed (`tools/ci/merge.sh`). A release that changes boot security waits for a person, who builds
+the mutants first. To hold any of them back, make its pull request a draft. Lanzaboote and agenix are
+pinned by revision in `flake.nix` and move only by hand.
