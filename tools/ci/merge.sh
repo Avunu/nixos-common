@@ -73,6 +73,12 @@ if [ -n "${DRY_RUN:-}" ]; then
   echo "would merge #$number at $sha"
   exit 0
 fi
+# GitHub takes a moment to count the ci-gate that just passed. Still blocked after that, the
+# merge below fails and says so.
+for _ in {1..12}; do
+  state=$(gh pr view "$number" -R "$repo" --json mergeStateStatus --jq .mergeStateStatus)
+  case $state in BLOCKED | UNKNOWN) sleep "${MERGE_POLL:-10}" ;; *) break ;; esac
+done
 # --match-head-commit: a push since ci-gate passed makes this fail instead.
 gh pr merge "$number" -R "$repo" --squash --match-head-commit "$sha"
 echo "merged #$number"

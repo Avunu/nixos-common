@@ -108,7 +108,18 @@ jobs:
       actions: write # start release.yml after the merge
       contents: write # merge
       pull-requests: write # merge
+      statuses: write # ci-gate, for the release pull request
     steps:
+      # A dispatched run's checks are on the commit, but GitHub does not count them for the pull
+      # request, so the required `ci-gate` would stay missing there. A commit status counts.
+      - name: Report ci-gate on the release pull request
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" --silent \
+            -f state=success -f context=ci-gate -f target_url="$URL" -f description="The dispatched run passed"
       # main's script, not the pull request's: this job can write.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
