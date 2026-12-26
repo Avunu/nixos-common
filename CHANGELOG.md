@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.1](https://github.com/Avunu/nixos-common/compare/v1.3.0...v1.3.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **deps:** bump nixpkgs to 2026-12-24 ([#13](https://github.com/Avunu/nixos-common/issues/13)) ([2eb5027](https://github.com/Avunu/nixos-common/commit/2eb502770fd3cae832b140329ffc6a79f56768df))
+
 ## [1.3.0](https://github.com/Avunu/nixos-common/compare/v1.2.0...v1.3.0) (2026-12-25)
 
 
