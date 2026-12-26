@@ -1,8 +1,14 @@
 # The Nix daemon: caches, store maintenance, and a ceiling on what builds may take.
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  options,
+  ...
+}:
 let
   inherit (lib)
     mkDefault
+    mkEnableOption
     mkIf
     mkOption
     types
@@ -10,9 +16,30 @@ let
   common = import ./common.nix { inherit lib; };
   cfg = config.nixosCommon.nix;
   gcOptions = config.nix.gc.options;
+  hasDeterminate = options ? determinate;
 in
 {
   options.nixosCommon.nix = common.options // {
+    determinate = {
+      enable = mkEnableOption ''
+        Determinate Nix, set up to evaluate in less memory. It evaluates faster than
+        NixOS' Nix and, without these settings, in more memory. The host imports
+        Determinate's own module (`determinate.nixosModules.default`)'';
+      evalCores = mkOption {
+        type = types.ints.unsigned;
+        default = 2;
+        description = "Cores one evaluation may use. More take more memory. 0 is all of them.";
+      };
+      initialHeap = mkOption {
+        type = types.nullOr types.str;
+        default = "32M";
+        description = ''
+          The heap an evaluation starts with (`GC_INITIAL_HEAP_SIZE`, a session variable).
+          Nix's own is up to 384 MB, and it collects nothing before that is full. null
+          leaves it at that.
+        '';
+      };
+    };
     gc = {
       enable = mkOption {
         type = types.bool;
@@ -96,6 +123,39 @@ in
         # nixpkgs sets it at normal priority.
         systemd.services.nix-optimise.unitConfig.ConditionACPower = lib.mkForce "";
       }
+
+      {
+        assertions = [
+          {
+            assertion = cfg.determinate.enable -> hasDeterminate;
+            message = "nixosCommon.nix.determinate.enable needs Determinate's module: import determinate.nixosModules.default.";
+          }
+        ];
+      }
+
+      (mkIf cfg.determinate.enable {
+        nix.settings.eval-cores = mkDefault cfg.determinate.evalCores;
+        environment = {
+          sessionVariables = mkIf (cfg.determinate.initialHeap != null) {
+            GC_INITIAL_HEAP_SIZE = mkDefault cfg.determinate.initialHeap;
+          };
+          # Its daemon collects garbage on its own terms. `gc` above decides that here.
+          etc."determinate/config.json".text = mkDefault (
+            builtins.toJSON { garbageCollector.strategy = "disabled"; }
+          );
+        };
+        # Its daemon writes /etc/nix/nix.conf, which includes these settings, when it starts. Left
+        # to the socket, the first command on a new machine finds no caches and no limits.
+        systemd.services.nix-daemon.wantedBy = [ "multi-user.target" ];
+        # Its module points `nixpkgs` at a weekly tarball of its own, at priority 750, which beats
+        # NixOS' pin to the source this system was built from.
+        nix.registry.nixpkgs.to = mkIf config.nixpkgs.flake.setFlakeRegistry (
+          lib.mkOverride 500 {
+            type = "path";
+            path = config.nixpkgs.flake.source;
+          }
+        );
+      })
 
       (mkIf cfg.gc.enable {
         nix.gc = {
