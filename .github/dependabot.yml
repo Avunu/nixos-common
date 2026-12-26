@@ -3,17 +3,27 @@ version: 2
 # `fix(deps)` for the root flake.lock, which consumers get unless they override an input;
 # `chore(deps)` for what only this repository's checks use, which releases nothing.
 updates:
+  # Every weekday, because every consumer's nixpkgs follows this one: it is how they get
+  # security fixes. nixpkgs has no cooldown, since a revision reaches nixos-unstable only after
+  # Hydra has built and tested it; the exclusion has to be written, as Dependabot otherwise
+  # waits three days. ci.yml merges it by itself once green (tools/ci/merge.sh), so it is
+  # alone in its group. 04:00 UTC leaves time for its release before the cluster looks at 08:00.
   - package-ecosystem: nix
     directory: /
     schedule:
-      interval: weekly
+      interval: daily
+      time: "04:00"
     cooldown:
       default-days: 7
+      exclude: ["nixpkgs"]
     commit-message:
       prefix: "fix(deps)"
     groups:
+      nixpkgs:
+        patterns: ["nixpkgs"]
       nix:
         patterns: ["*"]
+        exclude-patterns: ["nixpkgs"]
 
   - package-ecosystem: nix
     directory: /dev
