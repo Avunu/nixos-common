@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/Avunu/nixos-common/compare/v1.3.1...v1.4.0) (2026-12-27)
+
+
+### Features
+
+* **nix:** Determinate Nix on NixOS, held to less memory ([#18](https://github.com/Avunu/nixos-common/issues/18)) ([c684517](https://github.com/Avunu/nixos-common/commit/c6845171f0975cb072a7bd15433d5ffbf837ca1a))
+
 ## [1.3.1](https://github.com/Avunu/nixos-common/compare/v1.3.0...v1.3.1) (2026-12-26)
 
 
