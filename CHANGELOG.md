@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.1](https://github.com/Avunu/nixos-common/compare/v1.4.0...v1.4.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **deps:** Bump nixpkgs from `cdaea04` to `08188e7` in the nixpkgs group ([#20](https://github.com/Avunu/nixos-common/issues/20)) ([a04a215](https://github.com/Avunu/nixos-common/commit/a04a2157f5fe67e2b045d3892123edcc50973c06))
+
 ## [1.4.0](https://github.com/Avunu/nixos-common/compare/v1.3.1...v1.4.0) (2026-12-27)
 
 
