@@ -77,6 +77,25 @@ in
     # zsmalloc is the only allocator since 6.10; 6.18 dropped the parameter with the choice.
     ++ lib.optional (lib.versionOlder kernel.version "6.18") "zswap.zpool=zsmalloc";
 
+    # The command line waits for a reboot. This sets the same on the running machine, so
+    # a switch applies it. Not boot.kernel.sysfs: its path units start a changed setting's
+    # service again before the new value is in place, and the old one stays.
+    systemd.services.zswap-parameters = {
+      description = "Apply the zswap settings to the running kernel";
+      wantedBy = [ "multi-user.target" ];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+      };
+      script = ''
+        cd /sys/module/zswap/parameters
+        echo ${cfg.compressor} >compressor
+        echo ${toString cfg.maxPoolPercent} >max_pool_percent
+        echo ${flag cfg.shrinker} >shrinker_enabled
+        echo 1 >enabled
+      '';
+    };
+
     boot.kernel.sysctl = lib.mkIf (cfg.swappiness != null) {
       "vm.swappiness" = mkDefault cfg.swappiness;
     };

@@ -24,6 +24,10 @@ pkgs.testers.runNixOSTest {
       inherit compressor;
       maxPoolPercent = 35;
     };
+    specialisation.changed.configuration.nixosCommon.zswap = {
+      maxPoolPercent = pkgs.lib.mkForce 45;
+      shrinker = false;
+    };
   });
   testScript = ''
     start_all()
@@ -41,5 +45,12 @@ pkgs.testers.runNixOSTest {
         t.assertNotEqual(node.succeed("swapon --show --noheadings").strip(), "")
         # The kernel names a parameter it does not know.
         node.fail("journalctl -k | grep -i 'unknown.*zswap'")
+
+        # A switch applies new values, with no reboot.
+        node.succeed("/run/current-system/specialisation/changed/bin/switch-to-configuration test")
+        t.assertEqual(param("max_pool_percent"), "45")
+        t.assertEqual(param("shrinker_enabled"), "N")
+        t.assertEqual(param("compressor"), compressor)
+        t.assertEqual(param("enabled"), "Y")
   '';
 }
