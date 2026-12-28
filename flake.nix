@@ -1,6 +1,19 @@
 {
   description = "Shared, tested NixOS modules for Avunu's machines";
 
+  # Nix takes a nixConfig only from the flake it is run on, so this names the layers' caches
+  # too. All public. CI reads them from here (tools/ci/caches.sh).
+  nixConfig = {
+    extra-substituters = [
+      "https://cache.avunu.io/nixos-common"
+      "https://cache.avunu.io/nix-devops"
+    ];
+    extra-trusted-public-keys = [
+      "nixos-common-1:LcV+enlo0uS5ZIM6/1ffpgc3+T6AN8v9UOFa4YK4fdI="
+      "nix-devops-1:yB/UIHsKLQXLTkDUo+pIbsDj1R9gpKsjqVpR7ZHu1gE="
+    ];
+  };
+
   # Every consumer locks these, so nothing only the tests need belongs here:
   # that is dev/flake.nix's job (flake-parts partitions). nixpkgs, lanzaboote and disko are what
   # the boot tests ran on: a consumer that follows all three need not run them again (README.md).

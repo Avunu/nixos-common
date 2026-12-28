@@ -34,6 +34,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Runner preflight
         run: tools/ci/preflight.sh
+      - name: Read flake.nix's binary caches
+        run: tools/ci/caches.sh
       # Assign, then echo: a failing $(...) inside echo's argument is lost under `bash -e`,
       # and list.sh's refusal (an empty list, a failed evaluation) must fail this job.
       - id: list
@@ -58,6 +60,8 @@ jobs:
       # Each job may land on a different runner; each one checks its own.
       - name: Runner preflight
         run: tools/ci/preflight.sh
+      - name: Read flake.nix's binary caches
+        run: tools/ci/caches.sh
       - name: Build
         env:
           ATTR: checks.x86_64-linux.${{ matrix.check }}
@@ -71,6 +75,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Runner preflight
         run: tools/ci/preflight.sh
+      - name: Read flake.nix's binary caches
+        run: tools/ci/caches.sh
       - name: Build the dev shell
         run: tools/ci/build.sh devShells.x86_64-linux.default
 
