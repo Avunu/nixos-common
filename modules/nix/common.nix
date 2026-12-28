@@ -27,6 +27,7 @@ let
         {
           frappe-nix = "WikM9ST0YCWnD13Ex8hnYe0Y8xJbhVmiZ/qfqezZad4=";
           nix-devops = "yB/UIHsKLQXLTkDUo+pIbsDj1R9gpKsjqVpR7ZHu1gE=";
+          nixos-common = "LcV+enlo0uS5ZIM6/1ffpgc3+T6AN8v9UOFa4YK4fdI=";
           odoo-nix = "WTRUJiAGsQUDQiq7fO01e69NXowa6Wk2kdkUeTD1Zjw=";
           rakazo-nix = "h7jUJ9CKPLIIM2Nxu/1dWVzXRx7s9fahAbPB1OnJd6c=";
           wordpress-nix = "EToVf3ThLFVzlmNra8y1RvxkDG3yiTdnEZYtIiyUe+E=";
