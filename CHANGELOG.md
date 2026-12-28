@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.5.0](https://github.com/Avunu/nixos-common/compare/v1.4.1...v1.5.0) (2026-12-28)
+
+
+### Features
+
+* **nix:** a public binary cache for this repository ([#22](https://github.com/Avunu/nixos-common/issues/22)) ([f2deae3](https://github.com/Avunu/nixos-common/commit/f2deae30a02b4dd832ea853b649454168a6a6ec7))
+* **zswap:** a switch applies new settings, without a reboot ([#23](https://github.com/Avunu/nixos-common/issues/23)) ([2138d37](https://github.com/Avunu/nixos-common/commit/2138d37723c2c634f1981a499d4e4e9f2335ae49))
+
 ## [1.4.1](https://github.com/Avunu/nixos-common/compare/v1.4.0...v1.4.1) (2026-12-28)
 
 
