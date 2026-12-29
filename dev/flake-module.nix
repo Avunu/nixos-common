@@ -10,16 +10,23 @@
     }:
     let
       detach = import ../tests/lib/detached-check.nix;
+      # The VM tests' disks do not fsync on the build host.
+      testPkgs = pkgs.extend inputs.nix-devops.lib.testDisks.overlay;
       suites = import ../tests/boot/suites.nix {
-        inherit lib pkgs;
+        inherit lib;
+        pkgs = testPkgs;
         modules = [
           inputs.disko.nixosModules.disko
           self.nixosModules.bootSecurity
         ];
       };
-      call = file: args: detach (_: import file (args // { inherit inputs pkgs self; }));
+      testArgs = {
+        inherit inputs self;
+        pkgs = testPkgs;
+      };
+      call = file: args: detach (_: import file (args // testArgs));
       # One of the tests in a file that has several.
-      call' = file: name: detach (_: (import file { inherit inputs pkgs self; }).${name});
+      call' = file: name: detach (_: (import file testArgs).${name});
     in
     {
       formatter = pkgs.writeShellApplication {
