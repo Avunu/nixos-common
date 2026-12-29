@@ -58,6 +58,15 @@ pkgs.testers.runNixOSTest {
       imports = [ common ];
       nixosCommon.upgrade.conditions.minAvailableMemoryPercent = 100;
     };
+    # No NetworkManager, as on a host with systemd-networkd: the run is not refused for it.
+    unmanaged =
+      { lib, ... }:
+      {
+        imports = [ common ];
+        nixosCommon.upgrade.conditions.skipOnMetered = true;
+        # Only the condition is under test, not the rebuild.
+        systemd.services.system-upgrade.serviceConfig.ExecStart = lib.mkForce "${pkgs.coreutils}/bin/true";
+      };
   };
 
   testScript = ''
@@ -145,5 +154,11 @@ pkgs.testers.runNixOSTest {
         starved.succeed("journalctl -u system-upgrade | grep 'skipping this upgrade'")
         starved.fail("systemctl is-failed system-upgrade")
         t.assertEqual(calls(starved), [])
+
+    with subtest("without NetworkManager, metered is not asked, and the run goes ahead"):
+        unmanaged.wait_for_unit("multi-user.target")
+        unmanaged.succeed("systemctl start system-upgrade.service")
+        unmanaged.succeed("journalctl -u system-upgrade | grep 'Not on NetworkManager'")
+        unmanaged.fail("systemctl is-failed system-upgrade")
   '';
 }

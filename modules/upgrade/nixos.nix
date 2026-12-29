@@ -43,6 +43,21 @@ let
     '';
   };
 
+  # Only NetworkManager knows whether a connection is metered. Without it there is no answer,
+  # so the run goes ahead, and the journal says so; the memory and settle conditions still hold.
+  meteredCheck =
+    if config.networking.networkmanager.enable then
+      ''
+        if ${pkgs.networkmanager}/bin/nmcli -g GENERAL.METERED dev show 2>/dev/null | ${pkgs.gnugrep}/bin/grep -qi yes; then
+          echo "The connection is metered, skipping this upgrade" >&2
+          exit 1
+        fi
+      ''
+    else
+      ''
+        echo "Not on NetworkManager, so whether the connection is metered is not known: upgrading" >&2
+      '';
+
   # Exit 1 skips the run without failing it. Memory before the wait: a session that is
   # always busy by the end of it would otherwise never upgrade. Metered after, since that is
   # the connection the download will use.
@@ -65,12 +80,7 @@ let
       # A broken wait should cost the delay, not the upgrade.
       ${lib.getExe waitUntilSettled} ${toString conditions.settleMinutes} || true
     ''
-    + lib.optionalString conditions.skipOnMetered ''
-      if ${pkgs.networkmanager}/bin/nmcli -g GENERAL.METERED dev show 2>/dev/null | ${pkgs.gnugrep}/bin/grep -qi yes; then
-        echo "The connection is metered, skipping this upgrade" >&2
-        exit 1
-      fi
-    ''
+    + lib.optionalString conditions.skipOnMetered meteredCheck
     + "exit 0\n"
   );
 in
@@ -123,7 +133,10 @@ in
       skipOnMetered = mkOption {
         type = types.bool;
         default = false;
-        description = "Skip a timed run on a metered connection. Needs NetworkManager.";
+        description = ''
+          Skip a timed run on a metered connection. Only NetworkManager can say whether a
+          connection is metered: without it the run goes ahead.
+        '';
       };
     };
   };
@@ -133,10 +146,6 @@ in
       {
         assertion = !(cfg.automatic && config.system.autoUpgrade.enable);
         message = "nixosCommon.upgrade and system.autoUpgrade are both on, and would race each other. Turn one off.";
-      }
-      {
-        assertion = conditions.skipOnMetered -> config.networking.networkmanager.enable;
-        message = "nixosCommon.upgrade.conditions.skipOnMetered asks NetworkManager, which is off.";
       }
     ];
 
