@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.1](https://github.com/Avunu/nixos-common/compare/v1.5.0...v1.5.1) (2026-12-29)
+
+
+### Performance Improvements
+
+* **tests:** do not fsync the disks of VM tests ([#25](https://github.com/Avunu/nixos-common/issues/25)) ([60641c3](https://github.com/Avunu/nixos-common/commit/60641c3cf8266472a253a1b6672c63f317861058))
+
 ## [1.5.0](https://github.com/Avunu/nixos-common/compare/v1.4.1...v1.5.0) (2026-12-28)
 
 
