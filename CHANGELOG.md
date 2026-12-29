@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.2](https://github.com/Avunu/nixos-common/compare/v1.5.1...v1.5.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* **upgrade:** skipOnMetered no longer needs NetworkManager ([#26](https://github.com/Avunu/nixos-common/issues/26)) ([76e1df7](https://github.com/Avunu/nixos-common/commit/76e1df78449f389d1da2a8f8d34e59bc7001da81))
+
 ## [1.5.1](https://github.com/Avunu/nixos-common/compare/v1.5.0...v1.5.1) (2026-12-29)
 
 
