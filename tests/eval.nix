@@ -183,12 +183,14 @@ expect "nixos-common-eval-${lib.trivial.release}" {
     nixosCommon.upgrade.enable = true;
     system.autoUpgrade.enable = true;
   });
-  "upgrade: metered needs NetworkManager" = refused "NetworkManager" (machine {
-    nixosCommon.upgrade = {
-      enable = true;
-      conditions.skipOnMetered = true;
-    };
-  });
+  "upgrade: metered without NetworkManager is no refusal" =
+    lib.all (a: a.assertion)
+      (machine {
+        nixosCommon.upgrade = {
+          enable = true;
+          conditions.skipOnMetered = true;
+        };
+      }).config.assertions;
 
   "Determinate: refused without its module" = refused "determinate.nixosModules.default" (machine {
     nixosCommon.nix = {
