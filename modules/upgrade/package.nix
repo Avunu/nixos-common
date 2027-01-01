@@ -2,7 +2,8 @@
 {
   lib,
   pkgs,
-  # The Nix the daemon runs. Another version would not know this one's settings.
+  # The Nix the daemon runs, as a package or a path. Another version would not know this
+  # one's settings.
   nix,
   # nixos-rebuild or darwin-rebuild, as a path.
   rebuild,

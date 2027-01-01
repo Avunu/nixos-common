@@ -23,10 +23,18 @@ in
       description = "Passed as SUDO_USER, which an impure flake reads to know whose Mac it is.";
     };
     nixPackage = mkOption {
-      type = types.package;
-      default = pkgs.nix;
-      defaultText = lib.literalExpression "pkgs.nix";
-      description = "The Nix the command calls.";
+      type = types.either types.package types.str;
+      # nix-darwin refuses to evaluate nix.package while nix.enable is off, as it is where
+      # the Determinate installer owns Nix. pkgs.nix would be the wrong one there: upstream
+      # Nix rejects the public keys in Determinate's nix.conf.
+      default = if config.nix.enable then config.nix.package else "/nix/var/nix/profiles/default";
+      defaultText = lib.literalExpression ''
+        if config.nix.enable then config.nix.package else "/nix/var/nix/profiles/default"
+      '';
+      description = ''
+        The Nix the command calls: a package, or a directory with `bin/nix` in it. Defaults to
+        the one nix-darwin manages, or else to the one the Determinate installer keeps.
+      '';
     };
   };
 
