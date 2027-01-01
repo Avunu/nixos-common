@@ -57,3 +57,16 @@ updates:
     groups:
       github-actions:
         patterns: ["*"]
+
+  # The workflow copied into new host repositories.
+  - package-ecosystem: github-actions
+    directory: /installer/templates/host-repo
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "fix(deps)"
+    groups:
+      host-repo-actions:
+        patterns: ["*"]

@@ -58,6 +58,7 @@ let
       mdns.enable = true;
       nix = {
         enable = true;
+        background = true;
         memoryHigh = "40%";
         pinNixpkgs = "github";
         trustedUsers = [ "@wheel" ];
@@ -150,6 +151,13 @@ expect "nixos-common-eval-${lib.trivial.release}" {
     );
   "nix: the optimiser also runs on battery" =
     c.systemd.services.nix-optimise.unitConfig.ConditionACPower == "";
+  "nix: builds in the background yield, and unpack on disk" =
+    let
+      inherit (c.systemd.services) nix-daemon;
+    in
+    nix-daemon.serviceConfig.CPUWeight == 50
+    && nix-daemon.serviceConfig.IOWeight == 50
+    && nix-daemon.environment.TMPDIR == "/var/tmp";
   "nix: a GC period Nix would refuse is refused here" = refused "whole days" (machine {
     nixosCommon.nix.enable = true;
     nix.gc.options = "--delete-older-than 1w";

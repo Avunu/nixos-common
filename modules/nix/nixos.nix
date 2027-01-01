@@ -52,6 +52,15 @@ in
         description = "Days a generation is kept.";
       };
     };
+    background = mkOption {
+      type = types.bool;
+      default = false;
+      description = ''
+        Builds yield to everything else: half the usual share of the CPU, and of a disk whose
+        scheduler has shares (BFQ), and scratch space in /var/tmp. Where /tmp is in RAM, build
+        trees there count against `memoryHigh` and are swapped out to make room for themselves.
+      '';
+    };
     memoryHigh = mkOption {
       type = types.nullOr types.str;
       default = null;
@@ -165,6 +174,16 @@ in
           # NixOS spreads the optimiser and not this, so after a missed week both would
           # start in the same second of the next boot.
           randomizedDelaySec = mkDefault "45min";
+        };
+      })
+
+      (mkIf cfg.background {
+        systemd.services.nix-daemon = {
+          environment.TMPDIR = mkDefault "/var/tmp";
+          serviceConfig = {
+            CPUWeight = mkDefault 50;
+            IOWeight = mkDefault 50;
+          };
         };
       })
 

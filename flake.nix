@@ -29,10 +29,21 @@
       url = "github:nix-community/lanzaboote/4b98333073bdaf9b1b5dd7d87c2dab96883b234e";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # The disk layouts bootSecurity is installed with. Its module is the consumer's to import.
+    # The disk layouts bootSecurity is installed with, and the installer's `disko-install`. Its
+    # module is the consumer's to import.
     disko = {
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
+    };
+    # The installer's network path (lib.mkProject's `deploy`): a kexec over SSH, then disko. Its own
+    # formatter and VM test inputs are dropped, so no consumer locks them.
+    nixos-anywhere = {
+      url = "github:nix-community/nixos-anywhere";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.nixos-stable.follows = "nixpkgs";
+      inputs.disko.follows = "disko";
+      inputs.nix-vm-test.follows = "";
+      inputs.treefmt-nix.follows = "";
     };
     # Decrypts secrets at activation (sealedIdentity). By revision: what opens a machine's secrets
     # changes in a commit someone reads.
@@ -49,13 +60,22 @@
   };
 
   outputs =
-    inputs@{ flake-parts, nixpkgs, ... }:
+    inputs@{
+      flake-parts,
+      nixpkgs,
+      self,
+      ...
+    }:
     let
       inherit (nixpkgs) lib;
+
+      # The installer: lib.mkProject and what it is made of (docs/installer.md).
+      installer = import ./installer { inherit inputs self; };
 
       nixosModules = {
         console = ./modules/console.nix;
         devTools = ./modules/dev-tools/nixos.nix;
+        firmware = ./modules/firmware.nix;
         mdns = ./modules/mdns.nix;
         nix = ./modules/nix/nixos.nix;
         slim = ./modules/slim.nix;
@@ -105,9 +125,14 @@
           ];
           # For a flake that has an agenix input of its own.
           sealedIdentityCore = ./modules/sealed-identity.nix;
+          # What an installed machine does after its first boot. mkProject imports it by itself.
+          installHelper = ./installer/module.nix;
         };
         darwinModules = withDefault darwinModules;
-        lib = {
+        # The small machine the installer's own checks install. An installer evaluates its flake on
+        # the target, so it has to be an output of this one.
+        inherit (import ./tests/installer/project.nix { inherit inputs self; }) nixosConfigurations;
+        lib = installer // {
           disk = import ./lib/disk.nix { inherit lib; };
           sealedAge = import ./lib/age.nix;
           hostSecrets = import ./lib/host-secrets.nix {
