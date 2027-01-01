@@ -11,7 +11,7 @@ inputs.nixos-common = {
 };
 # …
 imports = [ inputs.nixos-common.nixosModules.default ];
-nixosCommon.zswap.enable = true;
+nixosCommon.slim.enable = true;
 ```
 
 `default` imports every module. Each does nothing until its `enable` is set, and sets defaults
@@ -24,7 +24,6 @@ only, so a host's own plain value wins.
 | `firmware` | linux-firmware without the directories named in `exclude`: hundreds of megabytes of datacentre and phone hardware. |
 | `mdns` | `<host>.local` names. Listens by default; `publish` also announces. |
 | `nix` | Flakes, caches (Avunu's own with `caches.avunu`), weekly collection and deduplication, and builds that leave room for everything else (`memoryHigh`, `background`). |
-| `zswap` | A compressed pool in front of swap. Refuses a compressor the kernel would silently replace. A switch applies new settings, without a reboot. |
 | `devTools` | One set of developer tools, with direnv, and nix-ld with the libraries downloaded toolchains and browsers need. |
 | `upgrade` | `system-upgrade`, by hand and on a timer, from a local flake or a repository. |
 

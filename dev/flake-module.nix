@@ -86,18 +86,6 @@
         );
         sealed-identity = call ../tests/sealed-identity.nix { };
         upgrade = call ../tests/upgrade.nix { };
-        zswap-6-18 = call ../tests/zswap.nix {
-          compressors = [ "zstd" ];
-          kernelPackages = pkgs.linuxPackages_6_18;
-        };
-        zswap-latest = call ../tests/zswap.nix {
-          compressors = [
-            "lz4"
-            "zstd"
-          ];
-          kernelPackages = pkgs.linuxPackages_latest;
-        };
-        zswap-refusal = call ../tests/zswap-refusal.nix { };
       };
 
       # The security tests with one control taken out each (tests/boot/control.py).
