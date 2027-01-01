@@ -65,7 +65,6 @@ let
       };
       slim.enable = true;
       upgrade.enable = true;
-      zswap.enable = true;
     };
   };
   on = machine everything;
@@ -163,14 +162,11 @@ expect "nixos-common-eval-${lib.trivial.release}" {
     nix.gc.options = "--delete-older-than 1w";
   });
 
-  "zswap: refused without swap" = refused "no swap device" (machine {
-    nixosCommon.zswap.enable = true;
-    swapDevices = lib.mkForce [ ];
-  });
-  "zswap: refused beside zram" = refused "zramSwap" (machine {
-    nixosCommon.zswap.enable = true;
-    zramSwap.enable = true;
-  });
+  "zswap: a configuration that still sets ours is told of NixOS' own" =
+    refused "boot.zswap"
+      (machine {
+        nixosCommon.zswap.enable = true;
+      });
 
   "nix-ld: ours and nixpkgs' libraries, and none when it is off" =
     let
