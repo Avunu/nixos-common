@@ -58,9 +58,9 @@ updates:
       github-actions:
         patterns: ["*"]
 
-  # The workflow copied into new host repositories.
+  # The workflow copied into new host repositories. Only for / does Dependabot add .github/workflows.
   - package-ecosystem: github-actions
-    directory: /installer/templates/host-repo
+    directory: /installer/templates/host-repo/.github/workflows
     schedule:
       interval: weekly
     cooldown:
