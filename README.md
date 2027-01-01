@@ -1,6 +1,7 @@
 # nixos-common
 
-NixOS modules Avunu's machines share, with the tests that prove them. A project that uses one
+NixOS modules Avunu's machines share, and the installer that puts them on a disk, with the tests
+that prove them. A project that uses one
 tests that it is wired up, not that it works: that is done here.
 
 ```nix
@@ -20,8 +21,9 @@ only, so a host's own plain value wins.
 |---|---|
 | `console` | A program on tty1 instead of a login prompt: btop (`monitor = true`), or one of your own, such as an installer. |
 | `slim` | Drops NixOS defaults nothing here uses: the manual, logrotate, mdadm, unused filesystems and locales. One switch per item. |
+| `firmware` | linux-firmware without the directories named in `exclude`: hundreds of megabytes of datacentre and phone hardware. |
 | `mdns` | `<host>.local` names. Listens by default; `publish` also announces. |
-| `nix` | Flakes, caches (Avunu's own with `caches.avunu`), weekly collection and deduplication, and a memory ceiling for builds. |
+| `nix` | Flakes, caches (Avunu's own with `caches.avunu`), weekly collection and deduplication, and builds that leave room for everything else (`memoryHigh`, `background`). |
 | `zswap` | A compressed pool in front of swap. Refuses a compressor the kernel would silently replace. A switch applies new settings, without a reboot. |
 | `devTools` | One set of developer tools, with direnv, and nix-ld with the libraries downloaded toolchains and browsers need. |
 | `upgrade` | `system-upgrade`, by hand and on a timer, from a local flake or a repository. |
@@ -104,6 +106,31 @@ What it does and does not protect:
 | Root on the running machine | Everything |
 
 Hibernation is not supported yet: `noresume` is always set.
+
+## The installer
+
+`lib.mkProject` turns a project's own options into its installer: a questionnaire, an unattended
+and a guided ISO that install without a network, and a network install with nixos-anywhere.
+
+```nix
+ih = nixos-common.lib.mkProject {
+  inherit nixpkgs self;
+  system = "x86_64-linux";
+  installModules = [ self.nixosModules.default ];
+  flakeStyle = "local";
+  upstream = "github:Owner/repo";
+};
+# …
+inherit (ih) nixosConfigurations packages apps checks;
+```
+
+Then `nix run` asks the questions and builds an ISO or installs over SSH. `lib.mkHost` is the same
+for machines that each have a repository of their own, which its installer creates.
+[docs/installer.md](docs/installer.md) has every option.
+
+The `offline-install-*` checks boot both ISOs in a VM without a network and install a small machine.
+This was the repository nixos-install-helper; the functions and the `installHelper.*` options kept
+their names, so moving is a change of input.
 
 ## Host secrets
 

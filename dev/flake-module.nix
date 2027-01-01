@@ -65,14 +65,23 @@
         darwin = call ../tests/darwin.nix { };
         eval-stable = call ../tests/eval.nix { nixpkgs = inputs.nixpkgs-stable; };
         eval-unstable = call ../tests/eval.nix { inherit (inputs) nixpkgs; };
+        firmware = call ../tests/firmware.nix { };
         host-secrets = call ../tests/host-secrets.nix { };
+        installer-bootstrap-host = call' ../tests/installer "bootstrap-host";
+        installer-configure = call' ../tests/installer "configure";
+        installer-examples = call' ../tests/installer "examples";
+        installer-shell = call' ../tests/installer "shell";
         mdns = call ../tests/mdns.nix { };
+        offline-install-guided = call' ../tests/installer "offline-install-guided";
+        offline-install-unattended = call' ../tests/installer "offline-install-unattended";
         nix-lint = detach (
           _:
           inputs.nix-devops.lib.checks.nixLint {
             inherit pkgs;
             src = self;
             product = "nixos-common";
+            # Nix only once its placeholders are filled in; installer-bootstrap-host formats the result.
+            ignore = [ "installer/templates" ];
           }
         );
         sealed-identity = call ../tests/sealed-identity.nix { };
