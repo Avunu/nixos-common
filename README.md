@@ -30,23 +30,31 @@ only, so a host's own plain value wins.
 `nix`, `devTools` and `upgrade` are also in `darwinModules`, for Macs where the Determinate
 installer owns Nix.
 
-### Determinate Nix on NixOS
+### Determinate Nix
 
-`nixosCommon.nix.determinate.enable` sets up Determinate Nix, which evaluates faster than NixOS' Nix.
-The host imports its module, as a Mac does, so nothing here locks it:
-
-```nix
-imports = [ inputs.determinate.nixosModules.default ];
-nixosCommon.nix.determinate.enable = true;
-```
+A machine with the `nix` module runs Determinate Nix, which evaluates faster than NixOS' Nix. Its
+module comes with this one, so a host must not import it too: NixOS then finds every option of it
+declared twice. `nixosCommon.nix.determinate.enable = false` is NixOS' own Nix.
 
 By itself Determinate evaluates on every core and starts with a large heap, which costs memory.
 These settings hold it to two cores (`evalCores`) and a 32 MB start (`initialHeap`). They limit no
 build. Evaluating a large Odoo dev shell just after a machine lost its store took 27 s and 1.7 GB,
 against 49 s and 1.5 GB with NixOS' Nix; after that, 4 s and 0.9 GB against 10 s and 0.8 GB.
 
-Determinate Nix is not in `cache.nixos.org`. Until a machine runs it, take it from
-`https://install.determinate.systems`, or the first build compiles Nix.
+Determinate Nix is not in `cache.nixos.org`. Until a machine runs it, it needs another cache, or
+its first switch compiles Nix. Give it one beforehand, or for that one command as `--option`s:
+
+```nix
+nix.settings = {
+  extra-substituters = [ "https://install.determinate.systems" ];
+  extra-trusted-public-keys = [
+    "cache.flakehub.com-3:hJuILl5sVK4iKm86JzgdXW12Y2Hwd5G07qKtHTOcDCM="
+  ];
+};
+```
+
+Determinate's daemon adds that cache itself, so later versions need nothing. A host on a version of
+its own has an input for it, and `inputs.nixos-common.inputs.determinate.follows = "determinate"`.
 
 ## Encrypted disks and Secure Boot
 

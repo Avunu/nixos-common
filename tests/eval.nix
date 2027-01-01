@@ -196,21 +196,9 @@ expect "nixos-common-eval-${lib.trivial.release}" {
         };
       }).config.assertions;
 
-  "Determinate: refused without its module" = refused "determinate.nixosModules.default" (machine {
-    nixosCommon.nix = {
-      enable = true;
-      determinate.enable = true;
-    };
-  });
-  "Determinate: its Nix, our limits, NixOS' own nixpkgs, and its collector off" =
+  "Determinate: the default, with our limits, NixOS' own nixpkgs, and its collector off" =
     let
-      m = machine {
-        imports = [ inputs.determinate.nixosModules.default ];
-        nixosCommon.nix = {
-          enable = true;
-          determinate.enable = true;
-        };
-      };
+      m = machine { nixosCommon.nix.enable = true; };
       c = m.config;
     in
     lib.hasPrefix "determinate-nix" c.nix.package.name
@@ -220,15 +208,38 @@ expect "nixos-common-eval-${lib.trivial.release}" {
     && lib.elem "multi-user.target" c.systemd.services.nix-daemon.wantedBy
     && lib.hasInfix "disabled" c.environment.etc."determinate/config.json".text
     && lib.hasSuffix ".drv" (toplevel m);
-  "Determinate: off, its module is left alone" =
-    let
-      c =
-        (machine {
-          imports = [ inputs.determinate.nixosModules.default ];
-          nixosCommon.nix.enable = true;
-        }).config;
-    in
-    !(c.nix.settings ? eval-cores) && !(c.environment.sessionVariables ? GC_INITIAL_HEAP_SIZE);
+  "Determinate: without a nixpkgs pin, nixpkgs is the global registry's" =
+    (machine {
+      nixosCommon.nix = {
+        enable = true;
+        pinNixpkgs = "none";
+      };
+    }).config.nix.registry.nixpkgs.to == {
+      type = "github";
+      owner = "NixOS";
+      repo = "nixpkgs";
+      ref = "nixpkgs-unstable";
+    };
+  "Determinate: turned off, by our switch or its own, it is NixOS' Nix and none of this" =
+    lib.all
+      (
+        off:
+        let
+          m = machine {
+            imports = [ off ];
+            nixosCommon.nix.enable = true;
+          };
+          c = m.config;
+        in
+        c.nix.package == m.pkgs.nix
+        && !(c.nix.settings ? eval-cores)
+        && !(c.environment.sessionVariables ? GC_INITIAL_HEAP_SIZE)
+        && !(c.environment.etc ? "determinate/config.json")
+      )
+      [
+        { nixosCommon.nix.determinate.enable = false; }
+        { determinate.enable = false; }
+      ];
 
   "a host's own values win" =
     o.documentation.man.enable
