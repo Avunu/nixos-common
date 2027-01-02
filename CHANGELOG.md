@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.6.0](https://github.com/Avunu/nixos-common/compare/v1.5.2...v1.6.0) (2027-01-01)
+
+
+### Features
+
+* the installer, from nixos-install-helper ([#31](https://github.com/Avunu/nixos-common/issues/31)) ([cbd4184](https://github.com/Avunu/nixos-common/commit/cbd4184dcb67bf45c45ed246de34ee0d45ed4fb1))
+
+
+### Bug Fixes
+
+* **upgrade:** on a Mac, run the Nix that Determinate installed ([#30](https://github.com/Avunu/nixos-common/issues/30)) ([e7874c8](https://github.com/Avunu/nixos-common/commit/e7874c85df98bfd55e447a8c1d3194567180e203))
+
 ## [1.5.2](https://github.com/Avunu/nixos-common/compare/v1.5.1...v1.5.2) (2026-12-29)
 
 
