@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.0.0](https://github.com/Avunu/nixos-common/compare/v1.6.0...v2.0.0) (2027-01-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* a host that imports Determinate's module itself has to drop that import, as its options are then declared twice. A machine that is not on Determinate yet needs https://install.determinate.systems among its caches before the switch, or it compiles Nix.
+* nixosCommon.zswap is gone; use boot.zswap. Its defaults differ: a pool of 25% of RAM rather than 20%, and vm.swappiness left alone rather than set to 100. In the running kernel it applies a changed value one switch late, so reboot after a change.
+
+### Features
+
+* Determinate Nix by default, with its module included ([32ac3d3](https://github.com/Avunu/nixos-common/commit/32ac3d3c78ce1a4172d815ae03a201ca86d9944c))
+* drop nixosCommon.zswap for NixOS' own boot.zswap ([#35](https://github.com/Avunu/nixos-common/issues/35)) ([f91881e](https://github.com/Avunu/nixos-common/commit/f91881ea804cd72e61541583c03af130c881671e))
+
+
+### Bug Fixes
+
+* **deps:** Bump nixpkgs ([#29](https://github.com/Avunu/nixos-common/issues/29)) ([ef161b2](https://github.com/Avunu/nixos-common/commit/ef161b279b18db75066017431e20740778c60b96))
+* **deps:** Bump the host-repo-actions group ([#36](https://github.com/Avunu/nixos-common/issues/36)) ([b06c6ad](https://github.com/Avunu/nixos-common/commit/b06c6add004a194ca94ff5e6850e2646b57fda6d))
+
 ## [1.6.0](https://github.com/Avunu/nixos-common/compare/v1.5.2...v1.6.0) (2027-01-01)
 
 
