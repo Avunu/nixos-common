@@ -13,7 +13,6 @@ let
   mac = inputs.nix-darwin.lib.darwinSystem {
     modules = [
       self.darwinModules.default
-      inputs.determinate.darwinModules.default
       {
         nixpkgs = {
           hostPlatform = "aarch64-darwin";

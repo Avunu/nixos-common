@@ -7,10 +7,13 @@
     extra-substituters = [
       "https://cache.avunu.io/nixos-common"
       "https://cache.avunu.io/nix-devops"
+      # Determinate Nix, which cache.nixos.org does not have.
+      "https://install.determinate.systems"
     ];
     extra-trusted-public-keys = [
       "nixos-common-1:LcV+enlo0uS5ZIM6/1ffpgc3+T6AN8v9UOFa4YK4fdI="
       "nix-devops-1:yB/UIHsKLQXLTkDUo+pIbsDj1R9gpKsjqVpR7ZHu1gE="
+      "cache.flakehub.com-3:hJuILl5sVK4iKm86JzgdXW12Y2Hwd5G07qKtHTOcDCM="
     ];
   };
 
@@ -51,6 +54,19 @@
       url = "github:ryantm/agenix/5e5b88a0c8e56f291a108c2fe9934054d9745b2e";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # The Nix every machine with the `nix` module runs, and its module. That Nix keeps its own
+    # nixpkgs: built with another, it is in no cache. What only its development uses is dropped,
+    # so that no consumer locks it and no offline installer carries it.
+    determinate = {
+      url = "github:DeterminateSystems/determinate";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.nix.inputs = {
+        flake-parts.follows = "flake-parts";
+        git-hooks-nix.follows = "";
+        nixpkgs-23-11.follows = "";
+        nixpkgs-regression.follows = "";
+      };
+    };
     # The secrets commands behind lib.hostSecrets, and the Nix lint.
     nix-devops = {
       url = "github:Avunu/nix-devops/release";
@@ -77,14 +93,20 @@
         devTools = ./modules/dev-tools/nixos.nix;
         firmware = ./modules/firmware.nix;
         mdns = ./modules/mdns.nix;
-        nix = ./modules/nix/nixos.nix;
+        nix.imports = [
+          inputs.determinate.nixosModules.default
+          ./modules/nix/nixos.nix
+        ];
         slim = ./modules/slim.nix;
         upgrade = ./modules/upgrade/nixos.nix;
         zswap = ./modules/zswap.nix;
       };
       darwinModules = {
         devTools = ./modules/dev-tools/darwin.nix;
-        nix = ./modules/nix/darwin.nix;
+        nix.imports = [
+          inputs.determinate.darwinModules.default
+          ./modules/nix/darwin.nix
+        ];
         upgrade = ./modules/upgrade/darwin.nix;
       };
       # Every module; each one does nothing until its `enable` is set.

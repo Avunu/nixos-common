@@ -286,8 +286,8 @@ in
               RemainAfterExit = true;
             };
             path = [
-              pkgs.nixos-rebuild
-              pkgs.nix
+              config.system.build.nixos-rebuild
+              config.nix.package
               pkgs.systemd
             ];
             script = ''
@@ -353,8 +353,8 @@ in
               RemainAfterExit = true;
             };
             path = [
-              pkgs.nixos-rebuild
-              pkgs.nix
+              config.system.build.nixos-rebuild
+              config.nix.package
               pkgs.git
             ];
             script = ''

@@ -72,6 +72,7 @@
         installer-examples = call' ../tests/installer "examples";
         installer-shell = call' ../tests/installer "shell";
         mdns = call ../tests/mdns.nix { };
+        nix = call ../tests/nix.nix { };
         offline-install-guided = call' ../tests/installer "offline-install-guided";
         offline-install-unattended = call' ../tests/installer "offline-install-unattended";
         nix-lint = detach (
